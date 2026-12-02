@@ -395,6 +395,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
 
     revealEls.forEach(el => observer.observe(el));
+
+    const checkPassed = () => {
+      const limit = window.innerHeight * 0.96;
+      revealEls.forEach(el => {
+        if (!el.hasAttribute('data-in') && el.getBoundingClientRect().top <= limit) {
+          el.setAttribute('data-in', 'true');
+          observer.unobserve(el);
+        }
+      });
+    };
+    window.addEventListener('scroll', checkPassed, { passive: true });
+    checkPassed();
   } else {
     revealEls.forEach(el => el.setAttribute('data-in', 'true'));
   }
