@@ -1,17 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
+    <radialGradient id="skyGlow" cx="78%" cy="18%" r="70%">
+      <stop offset="0%" stop-color="#5c7cfa" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#3b5bdb" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#090b10" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5c7cfa" stop-opacity="0.18"/>
+    </linearGradient>
     <style>
-      .bg { fill: #151514; }
-      .text { fill: #f3f0e9; font-family: Newsreader, ui-serif, Georgia, serif; font-size: 34px; font-weight: 700; }
-      .dot { fill: #3b82f6; }
+      .card { fill: #090b10; }
+      .mono { fill: #f5f3ee; }
+      .dot  { fill: #ff6f43; }
       @media (prefers-color-scheme: light) {
-        .bg { fill: #f3f0e9; }
-        .text { fill: #1c1c1a; }
-        .dot { fill: #2563eb; }
+        .card { fill: #faf8f3; }
+        .mono { fill: #1c1917; }
       }
     </style>
   </defs>
-  <rect class="bg" width="64" height="64" rx="14"/>
-  <text class="text" x="13" y="43">at</text>
-  <circle class="dot" cx="48" cy="39" r="4.5"/>
+  <rect class="card" x="1" y="1" width="62" height="62" rx="15"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#skyGlow)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" fill="none" stroke="url(#rimGrad)" stroke-width="1.2"/>
+  <!-- Bold architectural A (evenodd cutout) -->
+  <path class="mono" fill-rule="evenodd" d="M 19.5 18 L 25.5 18 L 34 45 L 28.4 45 L 26.7 39 L 18.3 39 L 16.6 45 L 11 45 Z M 22.5 23.8 L 19.5 34.4 L 25.5 34.4 Z"/>
+  <!-- Paired geometric T -->
+  <path class="mono" d="M 33 18 L 53 18 L 53 23.2 L 45.7 23.2 L 45.7 45 L 40.3 45 L 40.3 23.2 L 33 23.2 Z"/>
+  <!-- Accent dot -->
+  <circle class="dot" cx="51.5" cy="42.5" r="3.2"/>
 </svg>
