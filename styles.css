@@ -1320,6 +1320,37 @@ html.dark .theme-pill .moon-slot {
   }
 }
 
+/* Offscreen iOS Safari switch-haptic bridge + Tactile Press Recoil */
+.haptic-bridge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0.001;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.brand:active,
+.site-nav a:active,
+.icon-btn:active,
+.theme-toggle:active,
+.menu-button:active,
+.mobile-pill:active,
+.toggle-opt:active,
+.activity-ctrl-btn:active,
+.pad-btn:active,
+.copy-icon-btn:active,
+.foot-link:active,
+.mail-fallback-link:active {
+  transform: scale(0.955);
+}
+
+.row:not(.row-static):active {
+  transform: scale(0.992);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -15,6 +15,95 @@ document.addEventListener('DOMContentLoaded', () => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ----------------------------------------------------
+  // 0. Cross-Platform Haptics Engine (Android Vibrate + iOS Switch + Soft Audio Tick)
+  // ----------------------------------------------------
+  const isIOS = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const iosHapticLabel = document.getElementById('ios-haptic-label');
+  let hapticAudioCtx = null;
+
+  const HAPTIC_PATTERNS = {
+    tap: 8,
+    pad: 7,
+    toggle: 11,
+    success: [10, 32, 16],
+    batman: [20, 38, 28]
+  };
+
+  function playTactileImpulse(preset) {
+    if (preset === 'batman') return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    try {
+      if (!hapticAudioCtx) {
+        hapticAudioCtx = new AudioCtx();
+      }
+      if (hapticAudioCtx.state === 'suspended') {
+        hapticAudioCtx.resume().catch(() => {});
+      }
+
+      const now = hapticAudioCtx.currentTime;
+      const osc = hapticAudioCtx.createOscillator();
+      const gain = hapticAudioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(hapticAudioCtx.destination);
+
+      if (preset === 'success') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.026);
+        gain.gain.setValueAtTime(0.032, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+        osc.start(now);
+        osc.stop(now + 0.034);
+      } else if (preset === 'toggle') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(250, now);
+        osc.frequency.exponentialRampToValueAtTime(92, now + 0.016);
+        gain.gain.setValueAtTime(0.048, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+        osc.start(now);
+        osc.stop(now + 0.02);
+      } else {
+        osc.type = 'sine';
+        const f0 = preset === 'pad' ? 220 : 185;
+        const f1 = preset === 'pad' ? 105 : 68;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(f1, now + 0.013);
+        gain.gain.setValueAtTime(0.038, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.015);
+        osc.start(now);
+        osc.stop(now + 0.017);
+      }
+    } catch (_) {}
+  }
+
+  function triggerHaptic(preset = 'tap') {
+    if (reducedMotion) return;
+    try {
+      document.body.dataset.haptic = preset;
+      if (typeof navigator.vibrate === 'function') {
+        navigator.vibrate(HAPTIC_PATTERNS[preset] || 8);
+      }
+      if (isIOS && iosHapticLabel) {
+        iosHapticLabel.click();
+      }
+    } catch (_) {}
+    playTactileImpulse(preset);
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = e.target;
+    if (!target || typeof target.closest !== 'function') return;
+    if (target.closest('#theme-toggle, .toggle-opt, #footer-copy-email, #batman-trigger, #toggle-snake-btn, #play-snake-btn, #exit-snake-btn, #restart-snake-btn, .pad-btn, #ios-haptic-label, #ios-haptic-switch')) {
+      return;
+    }
+    if (target.closest('.brand, #pill-nav a, .icon-btn, #menu-toggle, .mobile-links a, .mobile-pill, .inline-link, .row:not(.row-static), .head-link, .foot-link, .mail-fallback-link, .mail-fallback-close')) {
+      triggerHaptic('tap');
+    }
+  });
+
+  // ----------------------------------------------------
   // 1. Theme Toggle + Mobile Drawer
   // ----------------------------------------------------
   const themeToggle = document.getElementById('theme-toggle');
@@ -41,6 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const nextMode = root.classList.contains('light') ? 'dark' : 'light';
       applyTheme(nextMode);
       renderSkyFrame(performance.now() * 0.00025);
+      triggerHaptic('toggle');
     });
   }
 
@@ -363,6 +453,7 @@ document.addEventListener('DOMContentLoaded', () => {
   viewToggleBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       const view = btn.getAttribute('data-view');
+      triggerHaptic('toggle');
       viewToggleBtns.forEach(b => {
         const active = b === btn;
         b.classList.toggle('is-active', active);
@@ -693,6 +784,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     snake.unshift(nextHead);
     if (food && nextHead.x === food.x && nextHead.y === food.y) {
+      triggerHaptic('success');
       spawnFood();
     } else {
       snake.pop();
@@ -731,6 +823,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (toggleSnakeBtn) {
     toggleSnakeBtn.addEventListener('click', () => {
+      triggerHaptic('toggle');
       if (snakeMode === 'auto') {
         snakeMode = 'paused';
         toggleSnakeBtn.textContent = 'Resume snake';
@@ -743,6 +836,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (playSnakeBtn) {
     playSnakeBtn.addEventListener('click', () => {
+      triggerHaptic('toggle');
       snakeMode = 'play';
       if (autoControls) autoControls.setAttribute('hidden', '');
       if (gameControls) gameControls.removeAttribute('hidden');
@@ -754,6 +848,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (exitSnakeBtn) {
     exitSnakeBtn.addEventListener('click', () => {
+      triggerHaptic('toggle');
       snakeMode = 'auto';
       if (gameControls) gameControls.setAttribute('hidden', '');
       if (snakePadRow) snakePadRow.setAttribute('hidden', '');
@@ -768,12 +863,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (restartSnakeBtn) {
     restartSnakeBtn.addEventListener('click', () => {
+      triggerHaptic('toggle');
       resetPlayRound();
     });
   }
 
   document.querySelectorAll('.pad-btn[data-dir]').forEach(btn => {
     btn.addEventListener('click', () => {
+      triggerHaptic('pad');
       const dir = btn.getAttribute('data-dir');
       if (dir === 'up') queueDirection(0, -1);
       else if (dir === 'down') queueDirection(0, 1);
@@ -786,6 +883,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (snakeMode !== 'play') return;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
       e.preventDefault();
+      triggerHaptic('pad');
       if (e.key === 'ArrowUp') queueDirection(0, -1);
       else if (e.key === 'ArrowDown') queueDirection(0, 1);
       else if (e.key === 'ArrowLeft') queueDirection(-1, 0);
@@ -956,6 +1054,7 @@ document.addEventListener('DOMContentLoaded', () => {
     footerCopyBtn.addEventListener('click', async (e) => {
       e.preventDefault();
       await copyToClipboard(emailAddress);
+      triggerHaptic('success');
       footerCopyBtn.setAttribute('data-state', 'done');
       if (copyTimer) clearTimeout(copyTimer);
       copyTimer = setTimeout(() => {
@@ -1005,6 +1104,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     batmanTrigger.addEventListener('click', () => {
+      triggerHaptic('batman');
       batmanAudio.currentTime = 0;
       batmanTrigger.classList.add('is-speaking');
       if (batmanQuote) batmanQuote.removeAttribute('hidden');
